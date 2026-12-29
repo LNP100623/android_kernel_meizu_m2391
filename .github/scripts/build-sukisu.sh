@@ -26,16 +26,6 @@ grep -E '^CONFIG_(KSU|KSU_|KPM|KPROBES|EXT4_FS|RUST)' out/.config || true
 grep -q '^CONFIG_KSU=y' out/.config
 echo "::endgroup::"
 
-echo "::group::Smoke build kernelsu objects"
-make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" prepare
-make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" \
-  drivers/kernelsu/core/init.o \
-  drivers/kernelsu/policy/allowlist.o \
-  drivers/kernelsu/feature/kernel_umount.o \
-  drivers/kernelsu/feature/mount_hide.o
-echo "SukiSU smoke build OK"
-echo "::endgroup::"
-
 echo "::group::Build Image"
 make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" Image
 ls -lh out/arch/arm64/boot/Image

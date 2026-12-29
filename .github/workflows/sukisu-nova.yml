@@ -1,0 +1,49 @@
+name: Build m2391 6.18 SukiSU Nova
+
+on:
+  push:
+    branches: [ sukisu-nova ]
+    paths:
+      - '.github/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flex bison bc cpio libssl-dev libelf-dev lz4 zip unzip python3 clang lld llvm dwarves device-tree-compiler
+          clang --version
+          ld.lld --version
+
+      - name: Build SukiSU Nova kernel
+        run: bash .github/scripts/build-sukisu.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SukiSU-Nova-m2391-6.18
+          path: |
+            Image
+            SukiSU-Nova-m2391-6.18.zip
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sukisu-nova-${{ github.run_number }}
+          name: SukiSU Nova m2391 6.18 (run ${{ github.run_number }})
+          body: Built-in SukiSU Nova on Linux 6.18.39 (android17-6.18) for MEIZU 20 Pro m2391.
+          files: |
+            Image
+            SukiSU-Nova-m2391-6.18.zip

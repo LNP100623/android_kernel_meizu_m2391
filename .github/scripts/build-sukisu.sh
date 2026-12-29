@@ -7,6 +7,7 @@ rm -rf KernelSU drivers/kernelsu
 git clone --depth 1 https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
 echo "SukiSU-Nova commit: $(git -C KernelSU rev-parse HEAD)"
 ln -s ../KernelSU/kernel drivers/kernelsu
+printf '\n$(info KSUDBG srctree=$(srctree) objtree=$(objtree) src=$(src) obj=$(obj) KSU_KERNEL_DIR=$(KSU_KERNEL_DIR) srckernel=$(srctree)/$(src))\n' >> KernelSU/kernel/Kbuild
 ls drivers/kernelsu/include/uapi | head
 grep -q 'kernelsu' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
 python3 - <<'PY'
@@ -26,45 +27,13 @@ grep -E '^CONFIG_(KSU|KSU_|KPM|KPROBES|EXT4_FS|RUST)' out/.config || true
 grep -q '^CONFIG_KSU=y' out/.config
 echo "::endgroup::"
 
-echo "::group::Build Image"
-make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" Image
-ls -lh out/arch/arm64/boot/Image
-cp out/arch/arm64/boot/Image Image
-echo "::endgroup::"
-
-echo "::group::AnyKernel3"
-rm -rf /tmp/ak3
-git clone --depth 1 https://github.com/osm0sis/AnyKernel3.git /tmp/ak3
-cp Image /tmp/ak3/Image
-cat > /tmp/ak3/anykernel.sh <<'AKSH'
-### AnyKernel3 Ramdisk Mod Script
-properties() { '
-kernel.string=SukiSU Nova built-in kernel for MEIZU 20 Pro (m2391) Linux 6.18
-do.devicecheck=1
-do.modules=0
-do.systemless=0
-do.cleanup=1
-do.cleanuponabort=0
-device.name1=m2391
-device.name2=meizu20Pro
-device.name3=
-device.name4=
-device.name5=
-supported.versions=
-supported.patchlevels=
-supported.vendorpatchlevels=
-'; } # end properties
-
-BLOCK=boot;
-IS_SLOT_DEVICE=auto;
-RAMDISK_COMPRESSION=auto;
-PATCH_VBMETA_FLAG=auto;
-
-. tools/ak3-core.sh;
-
-split_boot;
-flash_boot;
-AKSH
-(cd /tmp/ak3 && zip -r9 "$GITHUB_WORKSPACE/SukiSU-Nova-m2391-6.18.zip" . -x '.git*')
-ls -lh SukiSU-Nova-m2391-6.18.zip
+echo "::group::KSU smoke debug"
+make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" prepare
+set +e
+make ARCH=arm64 LLVM=1 O=out V=1 -j"$(nproc)" M="$PWD/drivers/kernelsu" > /tmp/ksu_smoke.log 2>&1
+rc=$?
+set -e
+echo "smoke rc=$rc"
+tail -50 /tmp/ksu_smoke.log
+exit 1
 echo "::endgroup::"

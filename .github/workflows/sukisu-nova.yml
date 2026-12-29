@@ -22,7 +22,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flex bison bc cpio libssl-dev libelf-dev lz4 zip unzip python3 clang lld llvm dwarves device-tree-compiler
+          sudo apt-get install -y --no-install-recommends flex bison bc cpio libssl-dev libelf-dev libdw-dev lz4 zip unzip python3 clang lld llvm dwarves device-tree-compiler
           clang --version
           ld.lld --version
 

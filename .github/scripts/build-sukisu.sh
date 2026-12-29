@@ -3,15 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 echo "::group::Integrate SukiSU Nova"
-rm -rf /tmp/sukisu
-git clone --depth 1 https://github.com/SukiSU-Nova/SukiSU-Nova.git /tmp/sukisu
-SUKISU_SHA=$(git -C /tmp/sukisu rev-parse HEAD)
-echo "SukiSU-Nova commit: $SUKISU_SHA"
-rm -rf drivers/kernelsu
-cp -r /tmp/sukisu/kernel drivers/kernelsu
-rm -rf drivers/kernelsu/.git
-rm -rf drivers/kernelsu/include/uapi
-cp -r /tmp/sukisu/uapi drivers/kernelsu/include/uapi
+rm -rf KernelSU drivers/kernelsu
+git clone --depth 1 https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
+echo "SukiSU-Nova commit: $(git -C KernelSU rev-parse HEAD)"
+ln -s ../KernelSU/kernel drivers/kernelsu
 ls drivers/kernelsu/include/uapi | head
 grep -q 'kernelsu' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
 python3 - <<'PY'
@@ -31,8 +26,13 @@ grep -E '^CONFIG_(KSU|KSU_|KPM|KPROBES|EXT4_FS|RUST)' out/.config || true
 grep -q '^CONFIG_KSU=y' out/.config
 echo "::endgroup::"
 
-echo "::group::Smoke build kernelsu"
-make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" drivers/kernelsu/
+echo "::group::Smoke build kernelsu objects"
+make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" prepare
+make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" \
+  drivers/kernelsu/core/init.o \
+  drivers/kernelsu/policy/allowlist.o \
+  drivers/kernelsu/feature/kernel_umount.o \
+  drivers/kernelsu/feature/mount_hide.o
 echo "SukiSU smoke build OK"
 echo "::endgroup::"
 

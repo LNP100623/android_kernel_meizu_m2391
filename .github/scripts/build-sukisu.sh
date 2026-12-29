@@ -10,6 +10,9 @@ echo "SukiSU-Nova commit: $SUKISU_SHA"
 rm -rf drivers/kernelsu
 cp -r /tmp/sukisu/kernel drivers/kernelsu
 rm -rf drivers/kernelsu/.git
+rm -rf drivers/kernelsu/include/uapi
+cp -r /tmp/sukisu/uapi drivers/kernelsu/include/uapi
+ls drivers/kernelsu/include/uapi | head
 grep -q 'kernelsu' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
 python3 - <<'PY'
 p = 'drivers/Kconfig'
@@ -26,6 +29,11 @@ echo "::group::Configure"
 make ARCH=arm64 LLVM=1 O=out gki_defconfig m2391.config
 grep -E '^CONFIG_(KSU|KSU_|KPM|KPROBES|EXT4_FS|RUST)' out/.config || true
 grep -q '^CONFIG_KSU=y' out/.config
+echo "::endgroup::"
+
+echo "::group::Smoke build kernelsu"
+make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" drivers/kernelsu/
+echo "SukiSU smoke build OK"
 echo "::endgroup::"
 
 echo "::group::Build Image"

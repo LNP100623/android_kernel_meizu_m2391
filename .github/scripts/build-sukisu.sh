@@ -11,12 +11,14 @@ python3 - <<'PY'
 p = 'KernelSU/kernel/Kbuild'
 s = open(p).read()
 old = 'ccflags-y += -I$(KSU_KERNEL_DIR) -I$(KSU_KERNEL_DIR)/include'
-if 'KSU_KERNEL_DIR := $(src)' not in s:
+new = 'KSU_KERNEL_DIR := $(src)\n' + old
+if new not in s:
     assert old in s
-    s = s.replace(old, 'KSU_KERNEL_DIR := $(src)\n' + old)
+    s = s.replace(old, new, 1)
     open(p, 'w').write(s)
 print('Kbuild patched for 6.18 src=../drivers/kernelsu')
 PY
+grep -n -B1 -A1 'KSU_KERNEL_DIR := \$(src)$' KernelSU/kernel/Kbuild | head -10
 ls drivers/kernelsu/include/uapi | head
 grep -q 'kernelsu' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
 python3 - <<'PY'

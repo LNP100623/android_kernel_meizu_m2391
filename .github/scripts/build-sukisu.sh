@@ -30,11 +30,12 @@ if 'drivers/kernelsu/Kconfig' not in s:
 PY
 grep -q '^CONFIG_KSU=y' arch/arm64/configs/m2391.config || printf '\n# SukiSU Nova built-in root\nCONFIG_KSU=y\n' >> arch/arm64/configs/m2391.config
 grep -q '^# CONFIG_RUST is not set' arch/arm64/configs/m2391.config || printf '\n# CONFIG_RUST is not set\n' >> arch/arm64/configs/m2391.config
+grep -q '^# CONFIG_DEBUG_INFO_BTF is not set' arch/arm64/configs/m2391.config || printf '\n# CI: pahole on ubuntu-24.04 cannot encode 6.18 BTF (percpu limit), SukiSU built-in does not need BTF\n# CONFIG_DEBUG_INFO_BTF is not set\n' >> arch/arm64/configs/m2391.config
 echo "::endgroup::"
 
 echo "::group::Configure"
 make ARCH=arm64 LLVM=1 O=out gki_defconfig m2391.config
-grep -E '^CONFIG_(KSU|KSU_|KPM|KPROBES|EXT4_FS|RUST)' out/.config || true
+grep -E '^CONFIG_(KSU|KSU_|KPM|KPROBES|EXT4_FS|RUST|DEBUG_INFO_BTF)' out/.config || true
 grep -q '^CONFIG_KSU=y' out/.config
 echo "::endgroup::"
 

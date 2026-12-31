@@ -61,15 +61,19 @@ cp out/arch/arm64/boot/Image Image
 echo "::endgroup::"
 
 echo "::group::Build SukiSU Nova LKM kernelsu.ko"
-cd KernelSU/kernel
 export ARCH=arm64
 export LLVM=1
-make KDIR="$GITHUB_WORKSPACE/out" CONFIG_KSU=m CONFIG_KPM=y CC=clang -j"$(nproc)"
-ls -lh kernelsu.ko
-cp kernelsu.ko "$GITHUB_WORKSPACE/kernelsu.ko"
+# Call kbuild directly (skip SukiSU wrapper's check_symbol step).
+# KBUILD_MODPOST_WARN=1: symbols not exported by the build tree (path_umount, init_mm, ...)
+# stay as undefined references and are resolved at load time by the device kernel,
+# which does export them (proven by the working author-supplied kernelsu.ko referencing the same set).
+make -C out M="$GITHUB_WORKSPACE/KernelSU/kernel" src="$GITHUB_WORKSPACE/KernelSU/kernel" \
+  CONFIG_KSU=m CONFIG_KPM=y KBUILD_MODPOST_WARN=1 -j"$(nproc)" modules
+ls -lh KernelSU/kernel/kernelsu.ko
+cp KernelSU/kernel/kernelsu.ko "$GITHUB_WORKSPACE/kernelsu.ko"
 python3 - <<'PY'
 import re
-d = open('kernelsu.ko', 'rb').read()
+d = open('KernelSU/kernel/kernelsu.ko', 'rb').read()
 m = re.search(rb'vermagic=([^\x00]+)', d)
 print('vermagic:', m.group(1).decode() if m else None)
 print('size:', len(d))

@@ -52,7 +52,11 @@ echo "::endgroup::"
 
 echo "::group::Build Image (provides vmlinux + Module.symvers)"
 make ARCH=arm64 LLVM=1 O=out -j"$(nproc)" Image
-ls -lh out/arch/arm64/boot/Image out/vmlinux out/Module.symvers
+if [ ! -f out/Module.symvers ] && [ -f out/vmlinux.symvers ]; then
+  cp out/vmlinux.symvers out/Module.symvers
+  echo "copied vmlinux.symvers -> Module.symvers"
+fi
+ls -lh out/arch/arm64/boot/Image out/vmlinux out/Module.symvers out/vmlinux.symvers
 cp out/arch/arm64/boot/Image Image
 echo "::endgroup::"
 
